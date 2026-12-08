@@ -1,7 +1,5 @@
 bot:
   automerge: true
-build_platform:
-  osx_arm64: osx_64
 conda_build_tool: rattler-build
 conda_forge_output_validation: true
 github:
@@ -9,5 +7,6 @@ github:
   tooling_branch_name: main
 provider:
   linux_aarch64: default
+  osx_arm64: azure
   #Platform seems to have problems?? (TK): linux_ppc64le: default
 test: native_and_emulated
