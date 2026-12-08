@@ -28,3 +28,7 @@ cmake --install ./build_ds
 test -f ./install_ds/bin/testapp
 
 ./install_ds/bin/testapp ./src/examples/example.mcpl
+
+#Check the variables provided by find_package(MCPL):
+test -f ./src/devel/misc/test_cmakevars/CMakeLists.txt
+cmake -S ./src/devel/misc/test_cmakevars -B ./build_cmakevars ${CMAKE_ARGS}

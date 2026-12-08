@@ -1,20 +1,22 @@
 schema_version: 1
 
 context:
-  version: "2.2.8"
+  version: "2.2.9"
 
 recipe:
   name: mcpl
   version: ${{ version }}
 
 source:
-  url: https://github.com/mctools/mcpl/archive/v${{ version }}.tar.gz
-  sha256: 6f139822cde2fd7d14b6732c25e312bde77627aeb8ef3b03960acea85935d03b
-  #NB get sha256 with: curl -sL <URL> | openssl sha256
+  #TEMPORARY: the develop branch, which will become MCPL 3.0.0, until it is
+  #released (then: url of the release tarball and its sha256, which can be
+  #found with: curl -sL <URL> | openssl sha256):
+  git: https://github.com/mctools/mcpl.git
+  branch: develop
   target_directory: src
 
 build:
-  number: 1
+  number: 0
 
 outputs:
   - package:
@@ -33,7 +35,19 @@ outputs:
         - zlib
       run:
         - zlib
+      run_exports:
+        # The shared library has a versioned SONAME (libmcpl.so.<major>), so
+        # packages linking to it need the same major version at runtime:
+        - ${{ pin_subpackage('mcpl-lib', upper_bound='x') }}
     tests:
+      - package_contents:
+          include:
+            - mcpl.h
+            - mcplcpp.h
+          lib:
+            - mcpl
+          bin:
+            - mcpl-config
       - script:
           file: test_core
         requirements:
@@ -47,6 +61,7 @@ outputs:
           source:
             - src/examples/downstream_cmake/
             - src/examples/example.mcpl
+            - src/devel/misc/test_cmakevars/
 
   - package:
       name: mcpl-core
@@ -64,7 +79,7 @@ outputs:
       host:
         - python ${{ python_min }}.*
         - pip
-        - setuptools >=75.3.2
+        - setuptools >=77.0.1
       run:
         - python >=${{ python_min }}
         # A version pin, not pin_subpackage(..., exact=True): this noarch
@@ -89,7 +104,7 @@ outputs:
       script: python -m pip install "./src/mcpl_python" -vv --no-deps --no-build-isolation
       python:
         entry_points:
-          - pymcpltool = mcpl.mcpl:main
+          - mcpltool = mcpl._cli:main
     requirements:
       build:
         # (when cross-compiling, e.g. osx-arm64 on osx-64, the python of the
@@ -101,7 +116,7 @@ outputs:
       host:
         - python ${{ python_min }}.*
         - pip
-        - setuptools >=64.0
+        - setuptools >=77.0.1
       run:
         - python >=${{ python_min }}
         - numpy >=1.22
@@ -109,10 +124,12 @@ outputs:
       - python:
           imports:
             - mcpl
-          python_version: ${{ python_min }}.*
+          python_version:
+            - ${{ python_min }}.*
+            - "*"
       - script:
           - pip show mcpl-python
-          - pymcpltool --help
+          - mcpltool --help
         requirements:
           run:
             - python ${{ python_min }}.*
@@ -134,7 +151,7 @@ outputs:
       host:
         - python ${{ python_min }}.*
         - pip
-        - setuptools >=75.3.2
+        - setuptools >=77.0.1
       run:
         - python >=${{ python_min }}
         - mcpl-core =${{ version }}
@@ -143,13 +160,14 @@ outputs:
       - python:
           imports:
             - mcpl
-          python_version: ${{ python_min }}.*
+          python_version:
+            - ${{ python_min }}.*
+            - "*"
       - script:
           - mcpl-config --help
           - mcpl-config -s
           - mcpltool --version
           - mcpltool --help
-          - pymcpltool --help
           - cmake --find-package -DNAME=MCPL -DCOMPILER_ID=GNU -DLANGUAGE=CXX -DMODE=EXIST
         requirements:
           build:
